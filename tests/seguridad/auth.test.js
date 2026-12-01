@@ -190,3 +190,22 @@ test('auth: iniciarSesion completa alumnoId en usuarios alumno legacy', async ()
   });
   assert.strictEqual(payload.alumnoId, usuario.alumnoId);
 });
+
+test('auth: crearAdminInicial crea admin y es idempotente si ya existe', async () => {
+  const { crearAdminInicial } = await import('../../src/scripts/crear-admin.js');
+  const dbMock = crearDbMockAuth();
+
+  const primero = await crearAdminInicial(
+    { nombre: 'Admin', email: 'admin@turnapp.com', password: 'Password123' },
+    dbMock
+  );
+  assert.strictEqual(primero.creado, true);
+  assert.strictEqual(primero.usuario.rol, 'admin');
+
+  const segundo = await crearAdminInicial(
+    { nombre: 'Admin', email: 'admin@turnapp.com', password: 'Password123' },
+    dbMock
+  );
+  assert.strictEqual(segundo.creado, false);
+  assert.ok(segundo.mensaje.includes('ya existe'));
+});
