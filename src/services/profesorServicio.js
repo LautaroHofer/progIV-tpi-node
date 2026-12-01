@@ -45,3 +45,48 @@ export async function obtenerProfesorPorId(id, dbInyectado = db) {
   }
   return { id: doc.id, ...doc.data() };
 }
+
+// Actualizar datos de profesor existente (valida unicidad de email)
+export async function actualizarProfesor(id, { nombre, email }, dbInyectado = db) {
+  const docRef = dbInyectado.collection(COLECCION_PROFESORES).doc(id);
+  const doc = await docRef.get();
+
+  if (!doc.exists) {
+    throw new ErrorNoEncontrado("Profesor no encontrado");
+  }
+
+  const emailNormalizado = email.toLowerCase().trim();
+  if (doc.data().email !== emailNormalizado) {
+    const ocupado = await dbInyectado
+      .collection(COLECCION_PROFESORES)
+      .where("email", "==", emailNormalizado)
+      .limit(1)
+      .get();
+
+    if (!ocupado.empty && ocupado.docs[0].id !== id) {
+      throw new ErrorConflicto("El nuevo email ya está en uso por otro profesor");
+    }
+  }
+
+  const datosActualizados = {
+    nombre: nombre.trim(),
+    email: emailNormalizado,
+    actualizadoEn: new Date().toISOString(),
+  };
+
+  await docRef.update(datosActualizados);
+  return { id, ...doc.data(), ...datosActualizados };
+}
+
+// Eliminar profesor por ID
+export async function eliminarProfesor(id, dbInyectado = db) {
+  const docRef = dbInyectado.collection(COLECCION_PROFESORES).doc(id);
+  const doc = await docRef.get();
+
+  if (!doc.exists) {
+    throw new ErrorNoEncontrado("Profesor no encontrado");
+  }
+
+  await docRef.delete();
+  return { mensaje: "Profesor eliminado correctamente" };
+}
