@@ -93,9 +93,15 @@ Esto levanta:
 - API de Django en `http://localhost:8000` (y accesible como `http://python:8000` dentro de la red Docker).
 
 ### Paso 4: Verificar que ambos servicios respondan
-Abrir en el navegador o consultar con `curl`:
-- Node: `http://localhost:3000/health` (debe devolver `{"estado":"ok","servicio":"api-node-usuarios-salones"}`)
-- Python: `http://localhost:8000/health` (debe devolver `{"estado":"ok","servicio":"api-python-horarios-turnos",...}`)
+Abrir en el navegador o consultar con `curl` desde la terminal:
+
+```bash
+curl http://localhost:3000/health
+curl http://localhost:8000/health
+```
+
+- Node debe devolver `{"estado":"ok","servicio":"api-node-usuarios-salones"}`.
+- Python debe devolver `{"estado":"ok","servicio":"api-python-horarios-turnos",...}`.
 
 ### Comandos útiles de Docker
 - Ver logs en tiempo real: `docker compose logs -f api`
@@ -111,10 +117,10 @@ Con el stack de Node levantado, volvé a la carpeta `progIV-tpi-node` y creá el
 
 ```bash
 cd ../progIV-tpi-node
-docker compose exec api node -e "import('./src/services/authServicio.js').then(m => m.registrarUsuario({ nombre: 'Admin', email: 'admin@turnapp.com', password: 'Password123', rol: 'admin' })).then(u => console.log('Admin creado:', u))"
+docker compose exec api npm run seed:admin
 ```
 
-Luego podés iniciar sesión en `POST http://localhost:3000/api/auth/login` con ese email y contraseña para obtener el token JWT.
+Esto crea el administrador por defecto (`admin@turnapp.com` / `Password123`, configurable con `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_NOMBRE`). Luego podés iniciar sesión en `POST http://localhost:3000/api/auth/login` con ese email y contraseña para obtener el token JWT.
 
 ---
 
@@ -128,16 +134,10 @@ npm run lint
 npm test
 ```
 
-Si querés correr los tests de integración contra el emulador de Firestore levantado en Docker:
+Si querés correr **todos** los tests (incluidos los de integración contra Firestore) usando el emulador de Docker sin necesidad de ningún `serviceAccountKey.json`, asegurate de tener levantado Docker (`docker compose up -d`) y ejecutá:
 
-**macOS / Linux:**
 ```bash
-FIRESTORE_EMULATOR_HOST=localhost:8080 FB_PROJECT_ID=demo-tp-prog4 JWT_SECRET=cambiar_en_produccion npm test
-```
-
-**Windows (PowerShell):**
-```powershell
-$env:FIRESTORE_EMULATOR_HOST="localhost:8080"; $env:FB_PROJECT_ID="demo-tp-prog4"; $env:JWT_SECRET="cambiar_en_produccion"; npm test
+npm run test:emulador
 ```
 
 ---

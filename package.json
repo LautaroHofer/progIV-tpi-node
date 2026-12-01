@@ -1,6 +1,6 @@
 {
   "name": "tp-prog4-node",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Backend Node.js - TP Final Programación IV",
   "main": "index.js",
   "engines": {
@@ -16,7 +16,9 @@
     "setup": "node src/db/setup.js",
     "setup:uat": "node src/db/setup.js --uat",
     "setup:prod": "node src/db/setup.js --prod",
+    "seed:admin": "node src/scripts/crear-admin.js",
     "test": "node --test tests/**/*.js",
+    "test:emulador": "node src/scripts/test-emulador.js",
     "lint": "node --check src/servidor.js",
     "env:check": "node src/scripts/check-env.js",
     "deploy": "firebase deploy",
