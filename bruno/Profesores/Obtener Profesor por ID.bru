@@ -1,0 +1,11 @@
+meta {
+  name: Obtener Profesor por ID
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/profesores/{{profesorId}}
+  body: none
+  auth: none
+}
