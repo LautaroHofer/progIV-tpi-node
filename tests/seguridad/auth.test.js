@@ -80,3 +80,113 @@ test('auth: registro con bcryptjs y login con JWT en Firestore', async (t) => {
     await db.collection('usuarios').doc(creado.id).delete();
   }
 });
+
+function crearDbMockAuth(datosIniciales = {}) {
+  const colecciones = {
+    usuarios: new Map(Object.entries(datosIniciales.usuarios || {})),
+    alumnos: new Map(Object.entries(datosIniciales.alumnos || {})),
+  };
+  let seq = 1;
+
+  const crearColeccion = (nombre) => ({
+    where(campo, _op, valor) {
+      return {
+        limit() {
+          return {
+            async get() {
+              const docs = [];
+              for (const [id, data] of colecciones[nombre].entries()) {
+                if (data[campo] === valor) {
+                  docs.push({
+                    id,
+                    data: () => ({ ...data }),
+                    ref: {
+                      async update(parcial) {
+                        colecciones[nombre].set(id, { ...data, ...parcial });
+                      },
+                    },
+                  });
+                  break;
+                }
+              }
+              return { empty: docs.length === 0, docs };
+            },
+          };
+        },
+      };
+    },
+    async add(data) {
+      const id = `${nombre}-${seq++}`;
+      colecciones[nombre].set(id, { ...data });
+      return { id };
+    },
+  });
+
+  return {
+    colecciones,
+    collection: crearColeccion,
+  };
+}
+
+test('auth: registrar alumno crea y vincula alumnoId en usuario y JWT', async () => {
+  const dbMock = crearDbMockAuth();
+  const creado = await authServicio.registrarUsuario(
+    { nombre: 'Ana Perez', email: 'ana@ejemplo.com', password: 'password123', rol: 'alumno' },
+    dbMock
+  );
+
+  assert.ok(creado.alumnoId);
+  assert.strictEqual(dbMock.colecciones.alumnos.size, 1);
+
+  const { token, usuario } = await authServicio.iniciarSesion(
+    { email: 'ana@ejemplo.com', password: 'password123' },
+    dbMock
+  );
+
+  assert.strictEqual(usuario.alumnoId, creado.alumnoId);
+  const payload = jwt.verify(token, process.env.JWT_SECRET || config.jwtSecret, {
+    algorithms: ['HS256'],
+  });
+  assert.strictEqual(payload.sub, creado.id);
+  assert.strictEqual(payload.alumnoId, creado.alumnoId);
+  assert.strictEqual(payload.rol, 'alumno');
+});
+
+test('auth: registrar alumno reutiliza documento existente en alumnos sin duplicar', async () => {
+  const dbMock = crearDbMockAuth({
+    alumnos: {
+      'alu-existente': { nombre: 'Luis', email: 'luis@ejemplo.com', creditos: 5 },
+    },
+  });
+
+  const creado = await authServicio.registrarUsuario(
+    { nombre: 'Luis', email: 'luis@ejemplo.com', password: 'password123', rol: 'alumno' },
+    dbMock
+  );
+
+  assert.strictEqual(creado.alumnoId, 'alu-existente');
+  assert.strictEqual(dbMock.colecciones.alumnos.size, 1);
+});
+
+test('auth: iniciarSesion completa alumnoId en usuarios alumno legacy', async () => {
+  const dbMock = crearDbMockAuth();
+  const reg = await authServicio.registrarUsuario(
+    { nombre: 'Admin Temp', email: 'legacy@ejemplo.com', password: 'password123', rol: 'admin' },
+    dbMock
+  );
+  // Simulamos usuario legacy con rol alumno sin alumnoId guardado
+  const usuarioLegacy = dbMock.colecciones.usuarios.get(reg.id);
+  dbMock.colecciones.usuarios.set(reg.id, { ...usuarioLegacy, rol: 'alumno' });
+
+  const { token, usuario } = await authServicio.iniciarSesion(
+    { email: 'legacy@ejemplo.com', password: 'password123' },
+    dbMock
+  );
+
+  assert.ok(usuario.alumnoId);
+  assert.strictEqual(dbMock.colecciones.usuarios.get(reg.id).alumnoId, usuario.alumnoId);
+  const payload = jwt.verify(token, process.env.JWT_SECRET || config.jwtSecret, {
+    algorithms: ['HS256'],
+  });
+  assert.strictEqual(payload.alumnoId, usuario.alumnoId);
+});
