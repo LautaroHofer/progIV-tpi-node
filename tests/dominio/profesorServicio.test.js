@@ -4,6 +4,8 @@ import {
   crearProfesor,
   listarProfesores,
   obtenerProfesorPorId,
+  actualizarProfesor,
+  eliminarProfesor,
 } from '../../src/services/profesorServicio.js';
 
 function crearDbMock(docsIniciales = []) {
@@ -103,4 +105,37 @@ test('servicio: obtener profesor por id existente', async () => {
 test('servicio: rechazar obtener profesor inexistente (404)', async () => {
   const db = crearDbMock([]);
   await assert.rejects(() => obtenerProfesorPorId('inexistente', db), (err) => err.statusCode === 404);
+});
+
+test('servicio: actualizar profesor existente y rechazar email duplicado o 404', async () => {
+  const db = crearDbMock([
+    { id: 'p1', nombre: 'Juan Pérez', email: 'juan@mail.com', creadoEn: '2026-01-01' },
+    { id: 'p2', nombre: 'Ana Gómez', email: 'ana@mail.com', creadoEn: '2026-01-01' },
+  ]);
+
+  const actualizado = await actualizarProfesor('p1', { nombre: 'Juan P.', email: 'JUAN.P@MAIL.COM' }, db);
+  assert.strictEqual(actualizado.nombre, 'Juan P.');
+  assert.strictEqual(actualizado.email, 'juan.p@mail.com');
+
+  await assert.rejects(
+    () => actualizarProfesor('p1', { nombre: 'Juan P.', email: 'ana@mail.com' }, db),
+    (err) => err.statusCode === 409
+  );
+  await assert.rejects(
+    () => actualizarProfesor('inexistente', { nombre: 'X', email: 'x@mail.com' }, db),
+    (err) => err.statusCode === 404
+  );
+});
+
+test('servicio: eliminar profesor existente y rechazar 404', async () => {
+  const db = crearDbMock([
+    { id: 'p1', nombre: 'Juan Pérez', email: 'juan@mail.com', creadoEn: '2026-01-01' },
+  ]);
+
+  const res = await eliminarProfesor('p1', db);
+  assert.ok(res.mensaje);
+  const lista = await listarProfesores(db);
+  assert.strictEqual(lista.length, 0);
+
+  await assert.rejects(() => eliminarProfesor('p1', db), (err) => err.statusCode === 404);
 });

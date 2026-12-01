@@ -1,0 +1,15 @@
+meta {
+  name: Eliminar Profesor
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/profesores/{{profesorId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

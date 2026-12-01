@@ -119,3 +119,75 @@ test('seguridad IDOR HTTP: /api/creditos bloquea con 403 a alumno consultando u 
     }
   }
 });
+
+test('seguridad HTTP: /api/alumnos, /api/profesores PUT/DELETE y /api/auth/register', async () => {
+  const originalSecret = process.env.JWT_SECRET;
+  process.env.JWT_SECRET = TEST_SECRET;
+
+  const app = crearApp();
+  const servidor = app.listen(0);
+  const { port } = servidor.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    const tokenAlumno = jwt.sign({ sub: 'usr-1', alumnoId: 'alu-1', rol: 'alumno' }, TEST_SECRET, {
+      algorithm: 'HS256',
+      expiresIn: '1h',
+    });
+
+    // /api/alumnos sin token -> 401
+    const rAlumnosSinAuth = await fetch(`${baseUrl}/api/alumnos`);
+    assert.strictEqual(rAlumnosSinAuth.status, 401);
+
+    // /api/alumnos listado o delete con rol alumno -> 403
+    const rAlumnosListaAlumno = await fetch(`${baseUrl}/api/alumnos`, {
+      headers: { Authorization: `Bearer ${tokenAlumno}` },
+    });
+    assert.strictEqual(rAlumnosListaAlumno.status, 403);
+
+    const rAlumnosOtro = await fetch(`${baseUrl}/api/alumnos/alu-2`, {
+      headers: { Authorization: `Bearer ${tokenAlumno}` },
+    });
+    assert.strictEqual(rAlumnosOtro.status, 403);
+
+    const rAlumnosDelete = await fetch(`${baseUrl}/api/alumnos/alu-1`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${tokenAlumno}` },
+    });
+    assert.strictEqual(rAlumnosDelete.status, 403);
+
+    // /api/profesores PUT y DELETE requieren admin (sin token -> 401, alumno -> 403)
+    const rProfPutSinAuth = await fetch(`${baseUrl}/api/profesores/p1`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: 'Test', email: 'test@mail.com' }),
+    });
+    assert.strictEqual(rProfPutSinAuth.status, 401);
+
+    const rProfDeleteAlumno = await fetch(`${baseUrl}/api/profesores/p1`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${tokenAlumno}` },
+    });
+    assert.strictEqual(rProfDeleteAlumno.status, 403);
+
+    // /api/auth/register rechaza rol privilegiado sin admin -> 403
+    const rRegAdminSinAuth = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nombre: 'Hacker',
+        email: 'hacker@mail.com',
+        password: 'password123',
+        rol: 'admin',
+      }),
+    });
+    assert.strictEqual(rRegAdminSinAuth.status, 403);
+  } finally {
+    await new Promise((resolve) => servidor.close(resolve));
+    if (originalSecret === undefined) {
+      delete process.env.JWT_SECRET;
+    } else {
+      process.env.JWT_SECRET = originalSecret;
+    }
+  }
+});

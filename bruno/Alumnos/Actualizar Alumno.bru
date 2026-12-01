@@ -7,11 +7,15 @@ meta {
 put {
   url: {{baseUrl}}/api/alumnos/:id
   body: json
-  auth: none
+  auth: bearer
 }
 
 params:path {
   id: {{alumnoId}}
+}
+
+auth:bearer {
+  token: {{token}}
 }
 
 body:json {
