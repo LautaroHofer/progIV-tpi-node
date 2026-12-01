@@ -12,9 +12,18 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=3000
-      - JWT_SECRET=dev_secret_local
-      - FIREBASE_PROJECT_ID=demo-tp-prog4
+      - JWT_SECRET=${JWT_SECRET:-cambiar_en_produccion}
+      - FB_PROJECT_ID=demo-tp-prog4
       - FIRESTORE_EMULATOR_HOST=firestore:8080
       - PYTHON_API_URL=http://python:8000
     depends_on:
       - firestore
+    networks:
+      default:
+      turnapp_net:
+        aliases:
+          - node
+
+networks:
+  turnapp_net:
+    external: true
