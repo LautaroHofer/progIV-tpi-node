@@ -128,16 +128,10 @@ npm run lint
 npm test
 ```
 
-Si querés correr los tests de integración contra el emulador de Firestore levantado en Docker:
+Si querés correr **todos** los tests (incluidos los de integración contra Firestore) usando el emulador de Docker sin necesidad de ningún `serviceAccountKey.json`, asegurate de tener levantado Docker (`docker compose up -d`) y ejecutá:
 
-**macOS / Linux:**
 ```bash
-FIRESTORE_EMULATOR_HOST=localhost:8080 FB_PROJECT_ID=demo-tp-prog4 JWT_SECRET=cambiar_en_produccion npm test
-```
-
-**Windows (PowerShell):**
-```powershell
-$env:FIRESTORE_EMULATOR_HOST="localhost:8080"; $env:FB_PROJECT_ID="demo-tp-prog4"; $env:JWT_SECRET="cambiar_en_produccion"; npm test
+npm run test:emulador
 ```
 
 ---

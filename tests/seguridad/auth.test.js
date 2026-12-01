@@ -209,3 +209,15 @@ test('auth: crearAdminInicial crea admin y es idempotente si ya existe', async (
   assert.strictEqual(segundo.creado, false);
   assert.ok(segundo.mensaje.includes('ya existe'));
 });
+
+test('scripts: construirEntornoEmulador define defaults sin pisar variables previas', async () => {
+  const { construirEntornoEmulador } = await import('../../src/scripts/test-emulador.js');
+
+  const defecto = construirEntornoEmulador({});
+  assert.strictEqual(defecto.FIRESTORE_EMULATOR_HOST, 'localhost:8080');
+  assert.strictEqual(defecto.FB_PROJECT_ID, 'demo-tp-prog4');
+  assert.strictEqual(defecto.JWT_SECRET, 'cambiar_en_produccion');
+
+  const custom = construirEntornoEmulador({ FIRESTORE_EMULATOR_HOST: '127.0.0.1:9090' });
+  assert.strictEqual(custom.FIRESTORE_EMULATOR_HOST, '127.0.0.1:9090');
+});
