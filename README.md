@@ -93,9 +93,15 @@ Esto levanta:
 - API de Django en `http://localhost:8000` (y accesible como `http://python:8000` dentro de la red Docker).
 
 ### Paso 4: Verificar que ambos servicios respondan
-Abrir en el navegador o consultar con `curl`:
-- Node: `http://localhost:3000/health` (debe devolver `{"estado":"ok","servicio":"api-node-usuarios-salones"}`)
-- Python: `http://localhost:8000/health` (debe devolver `{"estado":"ok","servicio":"api-python-horarios-turnos",...}`)
+Abrir en el navegador o consultar con `curl` desde la terminal:
+
+```bash
+curl http://localhost:3000/health
+curl http://localhost:8000/health
+```
+
+- Node debe devolver `{"estado":"ok","servicio":"api-node-usuarios-salones"}`.
+- Python debe devolver `{"estado":"ok","servicio":"api-python-horarios-turnos",...}`.
 
 ### Comandos útiles de Docker
 - Ver logs en tiempo real: `docker compose logs -f api`
